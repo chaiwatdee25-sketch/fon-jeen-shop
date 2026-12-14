@@ -1,0 +1,221 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Editable storefront configuration including shop name, phone, address, delivery time window, and fees",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownersName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phoneDisplay": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "addressText": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "deliveryTimeWindow": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "cutoffText": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "heroImageUrl": { "type": "string", "maxLength": 350000 },
+        "freeDeliveryThreshold": { "type": "integer" },
+        "deliveryFeeStandard": { "type": "integer" },
+        "deliveryFeePickup": { "type": "integer" },
+        "dailyTargetLabel": { "type": "string", "maxLength": 80 },
+        "promptPayQrUrl": { "type": "string", "maxLength": 350000 },
+        "promptPayAccountName": { "type": "string", "maxLength": 120 },
+        "promptPayBankName": { "type": "string", "maxLength": 120 },
+        "promptPayNumber": { "type": "string", "maxLength": 60 },
+        "bankAccountNumber": { "type": "string", "maxLength": 60 },
+        "promptPayBasePayload": { "type": "string", "maxLength": 512 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "shopName",
+        "ownersName",
+        "phoneDisplay",
+        "addressText",
+        "deliveryTimeWindow",
+        "cutoffText",
+        "heroSubtitle",
+        "heroImageUrl",
+        "freeDeliveryThreshold",
+        "deliveryFeeStandard",
+        "deliveryFeePickup",
+        "dailyTargetLabel",
+        "updatedAt"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Dynamic food menu item or topping managed by the shop owner",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "price": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "countsTowardQuota": { "type": "boolean" },
+        "isAvailable": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "categoryLabel",
+        "subtitle",
+        "description",
+        "price",
+        "imageUrl",
+        "countsTowardQuota",
+        "isAvailable",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pre-order record with itemized line items, pricing, and customer delivery details",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20, "pattern": "^[0-9\\-\\s+]+$" },
+        "deliveryDate": { "type": "string", "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "deliveryTimeLabel": { "type": "string", "maxLength": 100 },
+        "deliveryMethod": { "type": "string", "enum": ["delivery_free", "delivery_15", "pickup_10", "delivery_standard", "pickup"] },
+        "locationNote": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "items": { "type": "array" },
+        "quotaUnits": { "type": "integer" },
+        "totalItems": { "type": "integer" },
+        "subtotal": { "type": "integer" },
+        "deliveryFee": { "type": "integer" },
+        "grandTotal": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "preparing", "delivered", "cancelled"] },
+        "paymentMethod": { "type": "string", "enum": ["cash_on_delivery", "promptpay_qr"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_verify", "paid", "rejected"] },
+        "paymentSlipUrl": { "type": "string", "maxLength": 350000 },
+        "transferTimeNote": { "type": "string", "maxLength": 100 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode",
+        "ownerUid",
+        "customerName",
+        "phone",
+        "deliveryDate",
+        "deliveryTimeLabel",
+        "deliveryMethod",
+        "locationNote",
+        "items",
+        "quotaUnits",
+        "totalItems",
+        "subtotal",
+        "deliveryFee",
+        "grandTotal",
+        "status",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyQuota": {
+      "title": "DailyQuota",
+      "description": "Configurable selling date, time window, and daily capacity tracker",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "shortLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fullLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cutoffLabel": { "type": "string", "maxLength": 100 },
+        "timeWindow": { "type": "string", "maxLength": 100 },
+        "reservedSets": { "type": "integer" },
+        "maxSets": { "type": "integer" },
+        "isOpen": { "type": "boolean" },
+        "lastOrderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dateKey",
+        "shortLabel",
+        "fullLabel",
+        "cutoffLabel",
+        "timeWindow",
+        "reservedSets",
+        "maxSets",
+        "isOpen",
+        "lastOrderId",
+        "updatedAt"
+      ]
+    },
+    "AdminSecurity": {
+      "title": "AdminSecurity",
+      "description": "Salted SHA-256 owner backend passcode configuration (admin-only read/write)",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "salt": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "passwordHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "salt", "passwordHash", "updatedAt"]
+    },
+    "AccountingEntry": {
+      "title": "AccountingEntry",
+      "description": "Shop income and expense ledger entry for historical accounting dashboard",
+      "type": "object",
+      "properties": {
+        "entryDate": { "type": "string", "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "amount": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "transfer", "other"] },
+        "sourceOrderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "entryDate",
+        "type",
+        "category",
+        "title",
+        "amount",
+        "paymentMethod",
+        "sourceOrderId",
+        "note",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shopSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Shop profile, phone, address, delivery times, and fee settings"
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Storefront menu catalog managed by shop owner"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer pre-orders with strict PII isolation"
+    },
+    "/dailyQuotas/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyQuota" },
+      "description": "Publicly readable selling dates and remaining daily capacity"
+    },
+    "/adminSecurity/{docId}": {
+      "schema": { "$ref": "#/entities/AdminSecurity" },
+      "description": "Private admin backend passcode lock configuration"
+    },
+    "/accountingEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/AccountingEntry" },
+      "description": "Admin-only shop income and expense ledger records"
+    }
+  }
+}

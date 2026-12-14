@@ -1,0 +1,309 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chaiwatdee25@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidShopSettings(data) {
+      return data.keys().hasAll([
+        'shopName', 'ownersName', 'phoneDisplay', 'addressText',
+        'deliveryTimeWindow', 'cutoffText', 'heroSubtitle', 'heroImageUrl',
+        'freeDeliveryThreshold', 'deliveryFeeStandard', 'deliveryFeePickup',
+        'dailyTargetLabel', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'shopName', 'ownersName', 'phoneDisplay', 'addressText',
+        'deliveryTimeWindow', 'cutoffText', 'heroSubtitle', 'heroImageUrl',
+        'freeDeliveryThreshold', 'deliveryFeeStandard', 'deliveryFeePickup',
+        'dailyTargetLabel', 'promptPayQrUrl', 'promptPayAccountName',
+        'promptPayBankName', 'promptPayNumber', 'bankAccountNumber',
+        'promptPayBasePayload', 'updatedAt'
+      ])
+      && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+      && data.ownersName is string && data.ownersName.size() >= 1 && data.ownersName.size() <= 120
+      && data.phoneDisplay is string && data.phoneDisplay.size() >= 8 && data.phoneDisplay.size() <= 30
+      && data.addressText is string && data.addressText.size() >= 2 && data.addressText.size() <= 300
+      && data.deliveryTimeWindow is string && data.deliveryTimeWindow.size() >= 2 && data.deliveryTimeWindow.size() <= 100
+      && data.cutoffText is string && data.cutoffText.size() >= 2 && data.cutoffText.size() <= 140
+      && data.heroSubtitle is string && data.heroSubtitle.size() <= 400
+      && data.heroImageUrl is string && data.heroImageUrl.size() <= 350000
+      && data.freeDeliveryThreshold is int && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 5000
+      && data.deliveryFeeStandard is int && data.deliveryFeeStandard >= 0 && data.deliveryFeeStandard <= 1000
+      && data.deliveryFeePickup is int && data.deliveryFeePickup >= 0 && data.deliveryFeePickup <= 1000
+      && data.dailyTargetLabel is string && data.dailyTargetLabel.size() <= 80
+      && (!('promptPayQrUrl' in data) || (data.promptPayQrUrl is string && data.promptPayQrUrl.size() <= 350000))
+      && (!('promptPayAccountName' in data) || (data.promptPayAccountName is string && data.promptPayAccountName.size() <= 120))
+      && (!('promptPayBankName' in data) || (data.promptPayBankName is string && data.promptPayBankName.size() <= 120))
+      && (!('promptPayNumber' in data) || (data.promptPayNumber is string && data.promptPayNumber.size() <= 60))
+      && (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 60))
+      && (!('promptPayBasePayload' in data) || (data.promptPayBasePayload is string && data.promptPayBasePayload.size() <= 512))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+        'name', 'categoryLabel', 'subtitle', 'description',
+        'price', 'imageUrl', 'countsTowardQuota', 'isAvailable', 'sortOrder', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'categoryLabel', 'subtitle', 'description',
+        'price', 'imageUrl', 'countsTowardQuota', 'isAvailable', 'sortOrder', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 80
+      && data.subtitle is string && data.subtitle.size() <= 120
+      && data.description is string && data.description.size() <= 400
+      && data.price is int && data.price >= 1 && data.price <= 10000
+      && data.imageUrl is string && data.imageUrl.size() <= 350000
+      && data.countsTowardQuota is bool
+      && data.isAvailable is bool
+      && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderCode', 'ownerUid', 'customerName', 'phone', 'deliveryDate',
+        'deliveryTimeLabel', 'deliveryMethod', 'locationNote', 'items',
+        'quotaUnits', 'totalItems', 'subtotal', 'deliveryFee', 'grandTotal',
+        'status', 'note', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderCode', 'ownerUid', 'customerName', 'phone', 'deliveryDate',
+        'deliveryTimeLabel', 'deliveryMethod', 'locationNote', 'items',
+        'quotaUnits', 'totalItems', 'subtotal', 'deliveryFee', 'grandTotal',
+        'status', 'paymentMethod', 'paymentStatus', 'paymentSlipUrl',
+        'transferTimeNote', 'note', 'createdAt', 'updatedAt'
+      ])
+      && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 24 && data.orderCode.matches('^[A-Z0-9\\-]+$')
+      && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+      && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 && data.phone.matches('^[0-9\\-\\s+]+$')
+      && isValidDateKey(data.deliveryDate)
+      && data.deliveryTimeLabel is string && data.deliveryTimeLabel.size() >= 1 && data.deliveryTimeLabel.size() <= 100
+      && data.deliveryMethod is string && data.deliveryMethod in ['delivery_free', 'delivery_15', 'pickup_10', 'delivery_standard', 'pickup']
+      && data.locationNote is string && data.locationNote.size() >= 2 && data.locationNote.size() <= 300
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map
+      && data.quotaUnits is int && data.quotaUnits >= 0 && data.quotaUnits <= 200
+      && data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 200
+      && data.subtotal is int && data.subtotal >= 1 && data.subtotal <= 100000
+      && data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 1000
+      && data.grandTotal is int && data.grandTotal == data.subtotal + data.deliveryFee
+      && data.status is string && data.status in ['pending', 'confirmed', 'preparing', 'delivered', 'cancelled']
+      && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['cash_on_delivery', 'promptpay_qr']))
+      && (!('paymentStatus' in data) || (data.paymentStatus is string && data.paymentStatus in ['unpaid', 'pending_verify', 'paid', 'rejected']))
+      && (!('paymentSlipUrl' in data) || (data.paymentSlipUrl is string && data.paymentSlipUrl.size() <= 350000))
+      && (!('transferTimeNote' in data) || (data.transferTimeNote is string && data.transferTimeNote.size() <= 100))
+      && data.note is string && data.note.size() <= 300
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyQuota(data, dateKey) {
+      return data.keys().hasAll([
+        'dateKey', 'shortLabel', 'fullLabel', 'cutoffLabel', 'timeWindow',
+        'reservedSets', 'maxSets', 'isOpen', 'lastOrderId', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'dateKey', 'shortLabel', 'fullLabel', 'cutoffLabel', 'timeWindow',
+        'reservedSets', 'maxSets', 'isOpen', 'lastOrderId', 'updatedAt'
+      ])
+      && isValidDateKey(data.dateKey) && data.dateKey == dateKey
+      && data.shortLabel is string && data.shortLabel.size() >= 1 && data.shortLabel.size() <= 60
+      && data.fullLabel is string && data.fullLabel.size() >= 1 && data.fullLabel.size() <= 120
+      && data.cutoffLabel is string && data.cutoffLabel.size() <= 100
+      && data.timeWindow is string && data.timeWindow.size() <= 100
+      && data.reservedSets is int && data.reservedSets >= 0 && data.reservedSets <= 500
+      && data.maxSets is int && data.maxSets >= 1 && data.maxSets <= 500
+      && data.isOpen is bool
+      && data.lastOrderId is string && data.lastOrderId.size() >= 1 && data.lastOrderId.size() <= 128 && data.lastOrderId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminSecurity(data) {
+      return data.keys().hasAll(['username', 'salt', 'passwordHash', 'updatedAt'])
+      && data.keys().hasOnly(['username', 'salt', 'passwordHash', 'updatedAt'])
+      && data.username is string && data.username.size() >= 1 && data.username.size() <= 80
+      && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64 && data.salt.matches('^[a-f0-9]+$')
+      && data.passwordHash is string && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]+$')
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAccountingEntry(data) {
+      return data.keys().hasAll([
+        'entryDate', 'type', 'category', 'title', 'amount',
+        'paymentMethod', 'sourceOrderId', 'note', 'createdByUid',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'entryDate', 'type', 'category', 'title', 'amount',
+        'paymentMethod', 'sourceOrderId', 'note', 'createdByUid',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidDateKey(data.entryDate)
+      && data.type is string && data.type in ['income', 'expense']
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.amount is int && data.amount >= 1 && data.amount <= 1000000
+      && data.paymentMethod is string && data.paymentMethod in ['cash', 'transfer', 'other']
+      && data.sourceOrderId is string && data.sourceOrderId.size() <= 128 && data.sourceOrderId.matches('^[a-zA-Z0-9_\\-]*$')
+      && data.note is string && data.note.size() <= 300
+      && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && request.auth.uid == adminUid && isValidId(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /adminSecurity/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(docId)
+        && isValidAdminSecurity(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /shopSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && isValidShopSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /dailyQuotas/{dateKey} {
+      allow get: if isValidDateKey(dateKey);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidDateKey(dateKey)
+        && isValidDailyQuota(incoming(), dateKey)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidDailyQuota(incoming(), dateKey)
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().isOpen == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reservedSets', 'lastOrderId', 'updatedAt'])
+            && incoming().reservedSets <= existing().maxSets
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.ownerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.deliveryDate == dateKey
+            && incoming().reservedSets == existing().reservedSets + getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.quotaUnits
+          )
+        );
+      allow delete: if isAdmin() && isValidDateKey(dateKey);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'pending'
+        && (!('paymentStatus' in incoming()) || incoming().paymentStatus in ['unpaid', 'pending_verify'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])) ||
+          (
+            existing().ownerUid == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid
+            && existing().status != 'cancelled'
+            && incoming().status == existing().status
+            && (!('paymentStatus' in existing()) || existing().paymentStatus != 'paid')
+            && incoming().paymentStatus in ['unpaid', 'pending_verify']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentMethod', 'paymentStatus', 'paymentSlipUrl', 'transferTimeNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /accountingEntries/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidAccountingEntry(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(entryId)
+        && isValidAccountingEntry(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'entryDate', 'type', 'category', 'title', 'amount',
+          'paymentMethod', 'sourceOrderId', 'note', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+  }
+}

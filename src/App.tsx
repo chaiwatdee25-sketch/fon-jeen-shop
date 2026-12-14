@@ -23,8 +23,12 @@ import {
   auth,
   db,
   handleFirestoreError,
-  signInWithGoogle,
 } from './firebase';
+import {
+  getOrCreateGuestOwnerId,
+  saveGuestOrder,
+  updateGuestOrderSlip,
+} from './utils/guestOrders';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -212,14 +216,12 @@ function StorefrontApp() {
     paymentSlipUrl: string;
     transferTimeNote: string;
   }): Promise<OrderRecord> => {
-    let activeUser = auth.currentUser;
-    if (!activeUser) {
-      const cred = await signInWithGoogle();
-      activeUser = cred.user;
-    }
-    if (!activeUser || !activeUser.emailVerified) {
-      throw new Error('กรุณายืนยันบัญชี Google ที่ผ่านการยืนยันอีเมลแล้ว');
-    }
+    const activeUser = auth.currentUser;
+    const verifiedUser =
+      activeUser && activeUser.emailVerified ? activeUser : null;
+    const ownerUid = verifiedUser
+      ? verifiedUser.uid
+      : getOrCreateGuestOwnerId();
 
     const orderRef = doc(collection(db, 'orders'));
     const orderId = orderRef.id;
@@ -235,7 +237,7 @@ function StorefrontApp() {
 
     const orderDocPayload = {
       orderCode,
-      ownerUid: activeUser.uid,
+      ownerUid,
       customerName: payload.customerName,
       phone: payload.phone,
       deliveryDate: selectedDate,
@@ -279,7 +281,12 @@ function StorefrontApp() {
     const createdRecord: OrderRecord = {
       id: orderId,
       ...orderDocPayload,
+      createdAt: { seconds: Math.floor(Date.now() / 1000) },
+      updatedAt: { seconds: Math.floor(Date.now() / 1000) },
     };
+    if (!verifiedUser) {
+      saveGuestOrder(createdRecord);
+    }
     setLastSubmittedOrder(createdRecord);
     return createdRecord;
   };
@@ -297,6 +304,7 @@ function StorefrontApp() {
         transferTimeNote,
         updatedAt: serverTimestamp(),
       });
+      updateGuestOrderSlip(orderId, paymentSlipUrl, transferTimeNote);
       setLastSubmittedOrder((prev) =>
         prev && prev.id === orderId
           ? {

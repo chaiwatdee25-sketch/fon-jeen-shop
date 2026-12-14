@@ -42,6 +42,7 @@ import {
   normalizeOrderItems,
 } from '../data/menuData';
 import { compressImageFileToDataUrl } from '../utils/imageCompression';
+import { loadGuestOrders, updateGuestOrderSlip } from '../utils/guestOrders';
 import {
   OperationType,
   db,
@@ -116,6 +117,7 @@ export function OrdersAndVendorModal({
   const [slipPreviewOrder, setSlipPreviewOrder] = useState<OrderRecord | null>(
     null,
   );
+  const [showGuestLoginPanel, setShowGuestLoginPanel] = useState(false);
 
   useEffect(() => {
     if (isAdmin && open) {
@@ -153,8 +155,9 @@ export function OrdersAndVendorModal({
   }, [open, authReady, isAdmin, user]);
 
   const loadOrders = async () => {
-    if (!authReady || !user) {
-      setOrders([]);
+    if (!authReady) return;
+    if (!user || !user.emailVerified) {
+      setOrders(loadGuestOrders());
       return;
     }
     setLoading(true);
@@ -187,7 +190,12 @@ export function OrdersAndVendorModal({
   };
 
   useEffect(() => {
-    if (!open || !authReady || !user) return;
+    if (!open || !authReady) return;
+    if (!user || !user.emailVerified) {
+      setOrders(loadGuestOrders());
+      return;
+    }
+    setShowGuestLoginPanel(false);
     if (activeTab === 'my_orders') {
       loadOrders();
     } else if (
@@ -293,13 +301,18 @@ export function OrdersAndVendorModal({
     setBusyId(order.id);
     try {
       const compressed = await compressImageFileToDataUrl(file, 780, 0.78);
+      const transferNote =
+        order.transferTimeNote || 'แนบสลิปผ่านหน้ารายการแล้ว';
       await updateDoc(doc(db, 'orders', order.id), {
         paymentMethod: 'promptpay_qr',
         paymentStatus: 'pending_verify',
         paymentSlipUrl: compressed,
-        transferTimeNote: order.transferTimeNote || 'แนบสลิปผ่านหน้ารายการแล้ว',
+        transferTimeNote: transferNote,
         updatedAt: serverTimestamp(),
       });
+      if (!user) {
+        updateGuestOrderSlip(order.id, compressed, transferNote);
+      }
       setOrders((prev) =>
         prev.map((item) =>
           item.id === order.id
@@ -308,6 +321,7 @@ export function OrdersAndVendorModal({
                 paymentMethod: 'promptpay_qr',
                 paymentStatus: 'pending_verify',
                 paymentSlipUrl: compressed,
+                transferTimeNote: transferNote,
               }
             : item,
         ),
@@ -464,11 +478,46 @@ export function OrdersAndVendorModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {!user ? (
-            <SignedOutAuthPanel />
+          {!user && (orders.length === 0 || showGuestLoginPanel) ? (
+            <div className="space-y-4">
+              {orders.length > 0 && (
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-200">
+                  <p className="text-xs text-zinc-600">
+                    เข้าสู่ระบบสำหรับเจ้าของร้าน หรือซิงก์ออเดอร์ข้ามเครื่อง
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowGuestLoginPanel(false)}
+                    className="text-xs font-semibold text-amber-800 hover:text-amber-950 cursor-pointer"
+                  >
+                    ← กลับไปดูบิลที่สั่งบนเครื่องนี้ ({orders.length})
+                  </button>
+                </div>
+              )}
+              <SignedOutAuthPanel />
+            </div>
           ) : (
             <>
-              {user.email === ADMIN_EMAIL && !user.emailVerified && (
+              {!user && orders.length > 0 && (
+                <div className="p-3.5 rounded-xl border border-zinc-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs text-zinc-700">
+                    <p className="font-semibold text-zinc-900">
+                      ประวัติออเดอร์ที่สั่งจากเครื่องนี้ ({orders.length} รายการ)
+                    </p>
+                    <p className="text-zinc-500">
+                      ลูกค้าสามารถเปิดดูหรือพิมพ์บิลได้ทันทีโดยไม่ต้องล็อกอิน
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowGuestLoginPanel(true)}
+                    className="px-3 py-1.5 text-xs font-semibold text-zinc-800 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-100 cursor-pointer"
+                  >
+                    เข้าสู่ระบบร้านค้า / บัญชี Google
+                  </button>
+                </div>
+              )}
+              {user && user.email === ADMIN_EMAIL && !user.emailVerified && (
                 <UnverifiedEmailBanner
                   user={user}
                   onVerifiedRefresh={async () => {
@@ -593,7 +642,7 @@ export function OrdersAndVendorModal({
                     }
                   }}
                 />
-              ) : activeTab === 'vendor_accounting' && isAdmin ? (
+              ) : activeTab === 'vendor_accounting' && user && isAdmin ? (
                 <AccountingDashboardPanel
                   user={user}
                   shopSettings={shopSettings}
@@ -609,7 +658,7 @@ export function OrdersAndVendorModal({
                   shopSettings={shopSettings}
                   quotasList={quotasList}
                 />
-              ) : activeTab === 'vendor_account' && isAdmin ? (
+              ) : activeTab === 'vendor_account' && user && isAdmin ? (
                 <OwnerPasswordManager
                   user={user}
                   lockConfig={lockConfig}
@@ -836,7 +885,12 @@ export function OrdersAndVendorModal({
 
                                   {activeTab === 'my_orders' &&
                                     order.status !== 'cancelled' &&
-                                    order.paymentStatus !== 'paid' && (
+                                    order.paymentStatus !== 'paid' &&
+                                    (Boolean(user?.emailVerified) ||
+                                      (!order.paymentSlipUrl &&
+                                        order.status === 'pending' &&
+                                        (!order.paymentStatus ||
+                                          order.paymentStatus === 'unpaid'))) && (
                                       <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 cursor-pointer">
                                         <Upload className="w-3.5 h-3.5" />
                                         <span>
@@ -984,7 +1038,8 @@ export function OrdersAndVendorModal({
                                       )}
                                   </>
                                 ) : (
-                                  order.status === 'pending' && (
+                                  order.status === 'pending' &&
+                                  (user?.emailVerified ? (
                                     <button
                                       type="button"
                                       disabled={busyId === order.id}
@@ -995,7 +1050,11 @@ export function OrdersAndVendorModal({
                                     >
                                       ยกเลิกออเดอร์
                                     </button>
-                                  )
+                                  ) : (
+                                    <span className="text-[11px] text-zinc-500">
+                                      ต้องการแก้ไข/ยกเลิก กรุณาโทรแจ้งทางร้าน
+                                    </span>
+                                  ))
                                 )}
                               </div>
                             </div>

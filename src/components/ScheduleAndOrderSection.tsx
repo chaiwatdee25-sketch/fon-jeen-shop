@@ -416,13 +416,7 @@ export function ScheduleAndOrderSection({
         err instanceof Error
           ? err.message
           : 'ไม่สามารถบันทึกออเดอร์ได้ กรุณาลองใหม่อีกครั้ง';
-      if (msg.includes('popup-closed-by-user')) {
-        setFormError(
-          'ยกเลิกการยืนยันตัวตน Google — ท่านสามารถกด "คัดลอกข้อความส่งแชต" หรือโทรสั่งได้ทันทีครับ',
-        );
-      } else {
-        setFormError(msg);
-      }
+      setFormError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -1256,38 +1250,41 @@ export function ScheduleAndOrderSection({
                 </div>
               )}
 
-              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={submitting || pricing.totalItems === 0 || isSelectedDateClosed}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold text-white bg-amber-700 rounded-lg hover:bg-amber-800 disabled:bg-zinc-300 disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[44px]"
-                >
-                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>
-                    {user
-                      ? 'ยืนยันสั่งจองออนไลน์'
-                      : 'ยืนยันตัวตน Google และสั่งจอง'}
-                  </span>
-                </button>
+              <div className="pt-2 space-y-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting || pricing.totalItems === 0 || isSelectedDateClosed}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold text-white bg-amber-700 rounded-lg hover:bg-amber-800 disabled:bg-zinc-300 disabled:text-zinc-500 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[44px]"
+                  >
+                    {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>ยืนยันสั่งจองออนไลน์</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleCopyChat}
-                  disabled={pricing.totalItems === 0}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-zinc-900 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-100 disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer min-h-[44px]"
-                >
-                  {copiedChat ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-700" />
-                      <span>คัดลอกข้อความแล้ว</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4 text-zinc-600" />
-                      <span>คัดลอกข้อความส่งแชต</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyChat}
+                    disabled={pricing.totalItems === 0}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-zinc-900 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-100 disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer min-h-[44px]"
+                  >
+                    {copiedChat ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-700" />
+                        <span>คัดลอกข้อความแล้ว</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 text-zinc-600" />
+                        <span>คัดลอกข้อความส่งแชต</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                {!user && (
+                  <p className="text-[11px] text-zinc-500">
+                    * สั่งจองได้ทันทีโดยไม่ต้องล็อกอิน กดยืนยันแล้วจะได้ใบสรุปออเดอร์และ QR สแกนจ่ายตามยอดบิลทันทีครับ
+                  </p>
+                )}
               </div>
             </form>
           )}

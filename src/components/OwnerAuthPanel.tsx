@@ -142,10 +142,10 @@ export function SignedOutAuthPanel() {
     <div className="py-6 max-w-md mx-auto space-y-5">
       <div className="text-center space-y-1.5">
         <h3 className="font-display text-lg font-bold text-zinc-900">
-          เข้าสู่ระบบเจ้าของร้าน / ตรวจสอบออเดอร์
+          เข้าสู่ระบบสำหรับเจ้าของร้าน
         </h3>
-        <p className="text-xs text-zinc-500">
-          เข้าสู่ระบบด้วยบัญชี Google เพื่อดูออเดอร์หรือปลดล็อกจัดการร้านค้า
+        <p className="text-xs text-zinc-500 leading-relaxed">
+          ลูกค้าสั่งซื้อได้ทันทีโดยไม่ต้องใช้บัญชี Gmail (บิลที่สั่งจากเครื่องนี้จะแสดงให้อัตโนมัติ) · ส่วนเจ้าของร้านเข้าสู่ระบบด้านล่างเพื่อจัดการร้านค้าครับ
         </p>
       </div>
 
